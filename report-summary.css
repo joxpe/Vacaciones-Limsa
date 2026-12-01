@@ -2,25 +2,15 @@
 
 .container.wide{ max-width: 1100px; }
 
-.back-link{ text-align:left; max-width:1100px; margin: 16px auto 0; padding: 0 16px; }
-.back-button{
-  display:inline-block;
-  background:#111827;
-  color:#fff;
-  font-weight:700;
-  padding:10px 14px;
-  border-radius:10px;
-  text-decoration:none;
-}
-.back-button:hover{ background:#0b1220; }
+.limsa-header + .container.wide { margin-top: 20px; }
 
 .row{ display:flex; }
 .col{ display:flex; flex-direction:column; }
 
 .btn-secondary{
-  background:#111827;
+  background:var(--limsa-navy);
 }
-.btn-secondary:hover{ background:#0b1220; }
+.btn-secondary:hover{ background:var(--limsa-hover); }
 
 .kpis{
   display:grid;
@@ -92,10 +82,10 @@
 
 .kpi-accent{ position:relative; overflow:hidden; }
 .kpi-accent::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:6px; border-radius:10px 0 0 10px; }
-.kpi-blue::before{ background:#2563eb; }
+.kpi-blue::before{ background:var(--limsa-accent); }
 .kpi-green::before{ background:#059669; }
 .kpi-amber::before{ background:#d97706; }
-.kpi-indigo::before{ background:#4f46e5; }
+.kpi-indigo::before{ background:var(--limsa-navy); }
 .kpi-red::before{ background:#dc2626; }
 
 

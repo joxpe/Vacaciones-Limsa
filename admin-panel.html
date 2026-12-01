@@ -7,14 +7,24 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Administrador Vacaciones</title>
-  <link rel="stylesheet" href="admin-panel.css?v=2026.09.22.3">
+  <link rel="stylesheet" href="limsa-brand.css?v=2026.12.01.5">
+  <link rel="stylesheet" href="admin-panel.css?v=2026.12.01.5">
 </head>
 <body>
-
-  <!-- Botón para regresar al inicio -->
-  <div class="back-link">
-    <a href="index.html?v=2026.09.22.3" class="back-button" title="Regresar a inicio">⬅️ Regresar</a>
-  </div>
+  <header class="limsa-header">
+    <div class="limsa-header-inner">
+      <img class="limsa-logo" src="limsa-logo.png" width="384" height="123" alt="LIMSA">
+      <div class="limsa-header-heading">
+        <h1>Panel de Vacaciones (Administrador)</h1>
+        <small class="limsa-header-version">Versión 2026.12.01.5</small>
+      </div>
+      <div class="limsa-header-actions">
+        <a href="index.html?v=2026.12.01.5" class="limsa-header-button" title="Regresar a inicio">Regresar</a>
+        <button class="limsa-header-button" type="button" id="refresh-btn">Actualizar</button>
+        <button class="limsa-header-button" type="button" id="logout-btn">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
   
   <div id="login-screen" class="login-screen">
     <h2>Acceso Administrador</h2>
@@ -25,12 +35,6 @@
   </div>
 
   <div id="admin-panel" class="hidden">
-    <div class="toolbar">
-      <button id="logout-btn">Cerrar sesión</button>
-      <button id="refresh-btn">🔄 Actualizar</button>
-    </div>
-    <h1>Panel de Vacaciones (Administrador)</h1>
-    <div class="muted" style="text-align:right;">Versión 2026.09.22.3</div>
 
     <nav class="ap-tabs" aria-label="Módulos">
       <button type="button" class="ap-tab active" data-tab="solicitudes">Solicitudes</button>

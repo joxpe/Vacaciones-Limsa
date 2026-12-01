@@ -1,8 +1,11 @@
 body {
   font-family: system-ui, sans-serif;
-  margin: 20px;
-  background: #f5f7fa;
+  margin: 0;
+  background: var(--limsa-page);
+  color: var(--limsa-ink);
 }
+
+#login-screen, #admin-panel { margin-inline: 20px; }
 
 .hidden { display: none; }
 
@@ -19,17 +22,16 @@ body {
 .login-screen button {
   padding: 10px 20px;
   margin-left: 10px;
+  background: var(--limsa-navy);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 .error {
   color: red;
   font-weight: bold;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
 }
 
 #vac-list {
@@ -62,26 +64,6 @@ body {
 .badge.pendiente,
 .badge.propuesta { background:#f1f5f9; border-color:#cbd5e1; }
 .badge.preaprobado { background:#fff8e6; border-color:#fbbc05; }
-
-.back-link {
-  text-align: left;
-  margin: 15px;
-}
-
-.back-button {
-  display: inline-block;
-  background-color: #6c757d;
-  color: white;
-  font-weight: bold;
-  padding: 10px 16px;
-  border-radius: 8px;
-  text-decoration: none;
-  transition: background-color 0.3s ease;
-}
-
-.back-button:hover {
-  background-color: #5a6268;
-}
 
 /* Tarjeta genérica */
 .card {
@@ -168,13 +150,13 @@ body {
   padding: 8px 12px;
   border-radius: 8px;
   border: 0;
-  background: #1e3a8a;
+  background: var(--limsa-navy);
   color: #fff;
   cursor: pointer;
 }
 
 .emp-form button:hover {
-  background: #1b337a;
+  background: var(--limsa-hover);
 }
 
 /* Lista de empleados */
@@ -236,8 +218,8 @@ body {
   font-weight: 800;
 }
 .ap-tab.active{
-  background:#111827;
-  border-color:#111827;
+  background:var(--limsa-navy);
+  border-color:var(--limsa-navy);
   color:#fff;
 }
 .ap-module{ margin-bottom: 18px; }
@@ -322,7 +304,6 @@ body {
 /* Móvil: acomodar lista y formularios */
 @media (max-width: 700px){
   body{ margin: 12px; }
-  .toolbar{ flex-wrap:wrap; gap:10px; }
 
   .vac-item{ flex-direction: column; gap: 10px; align-items:flex-start; }
   .vac-item button{ margin-left: 0; margin-right: 8px; }
@@ -385,9 +366,9 @@ body {
   cursor:pointer;
 }
 .modal-actions #cover-confirm{
-  background:#111827;
+  background:var(--limsa-navy);
   color:#fff;
-  border-color:#111827;
+  border-color:var(--limsa-navy);
 }
 
 
@@ -433,7 +414,7 @@ body {
 .holiday-form-grid label{ display:block; font-size:13px; margin-bottom:4px; }
 .holiday-form-grid input{ width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box; }
 .holiday-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-.holiday-actions button{ padding:8px 12px; border-radius:8px; border:0; background:#1e3a8a; color:#fff; cursor:pointer; }
+.holiday-actions button{ padding:8px 12px; border-radius:8px; border:0; background:var(--limsa-navy); color:#fff; cursor:pointer; }
 .holiday-actions button.secondary{ background:#fff; color:#111827; border:1px solid #d1d5db; }
 .holiday-list-wrap{ margin-top:16px; overflow:auto; }
 .holiday-table{ width:100%; border-collapse:collapse; }
@@ -449,7 +430,7 @@ body {
 .blackout-form-grid label{ display:block; font-size:13px; margin-bottom:4px; }
 .blackout-form-grid input, .blackout-form-grid select{ width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box; }
 .blackout-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-.blackout-actions button{ padding:8px 12px; border-radius:8px; border:0; background:#7c3aed; color:#fff; cursor:pointer; }
+.blackout-actions button{ padding:8px 12px; border-radius:8px; border:0; background:var(--limsa-accent); color:#fff; cursor:pointer; }
 .blackout-actions button.secondary{ background:#fff; color:#111827; border:1px solid #d1d5db; }
 .blackout-list-wrap{ margin-top:16px; overflow:auto; }
 .blackout-table{ width:100%; border-collapse:collapse; }

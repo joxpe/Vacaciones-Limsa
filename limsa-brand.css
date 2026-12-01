@@ -1,0 +1,107 @@
+:root {
+  --limsa-navy: #003153;
+  --limsa-accent: #0075a3;
+  --limsa-hover: #005f7a;
+  --limsa-page: #f6f5fb;
+  --limsa-ink: #182d3a;
+  --limsa-tint: #f3f8fb;
+  --limsa-focus: rgb(0 117 163 / 20%);
+}
+
+.limsa-header {
+  background: #fff;
+  border-bottom: 1px solid #d9e2e8;
+}
+
+.limsa-header-inner {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.limsa-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.limsa-header .limsa-header-heading h1 {
+  color: var(--limsa-navy);
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  line-height: 1.2;
+}
+
+.limsa-header-version {
+  display: block;
+  margin-top: 4px;
+  color: var(--limsa-ink);
+  font-size: 0.8rem;
+}
+
+.limsa-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.limsa-header .limsa-header-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--limsa-navy);
+  color: white;
+  font: 700 0.875rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.limsa-header .limsa-header-button:hover {
+  background: var(--limsa-hover);
+}
+
+body:has(> #admin-panel.hidden) .limsa-header-actions button {
+  display: none;
+}
+
+.home-main {
+  margin-top: 24px;
+}
+
+h1, .login-screen h2 { color: var(--limsa-navy); }
+
+@media (max-width: 1000px) {
+  .limsa-header-inner {
+    grid-template-columns: minmax(0, 164px) minmax(0, 1fr);
+  }
+
+  .limsa-header-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .limsa-header-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .limsa-logo {
+    max-width: 164px;
+  }
+}
+
+:where(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--limsa-accent);
+  outline-offset: 3px;
+}
