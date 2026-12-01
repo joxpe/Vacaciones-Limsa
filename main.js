@@ -30,7 +30,7 @@ const $antig    = document.getElementById('v-antig');
 let EMPLOYEES = [];
 let CURRENT_EMP = null;
 let ACTIVE_YEARS = [];
-let CURRENT_YEAR = new Date().getFullYear();
+let CURRENT_YEAR = null;
 
 // ==== Utilidades ====
 function showMsg(text, ok=false){
@@ -122,15 +122,17 @@ function countDaysInclusive(startISO, endISO){
 }
 
 function syncYearUi(){
-  CURRENT_YEAR = Number($year?.value) || CURRENT_YEAR;
+  CURRENT_YEAR = Number($year.value) || null;
+  document.getElementById('request-fields').disabled = !CURRENT_YEAR;
+  document.getElementById('request-history').hidden = !CURRENT_YEAR;
   document.querySelectorAll('.selected-year-label').forEach(el => {
-    el.textContent = String(CURRENT_YEAR);
+    el.textContent = CURRENT_YEAR ?? '—';
   });
   const min = `${CURRENT_YEAR}-01-01`;
   const max = `${CURRENT_YEAR}-12-31`;
   for (const input of [$start, $end]) {
-    input.min = min;
-    input.max = max;
+    input.min = CURRENT_YEAR ? min : '';
+    input.max = CURRENT_YEAR ? max : '';
     if (input.value && !input.value.startsWith(`${CURRENT_YEAR}-`)) input.value = '';
   }
 }
@@ -142,10 +144,12 @@ async function loadVacationYears(){
     : [2026];
   ACTIVE_YEARS = [...new Set(active)].sort((a,b) => a-b);
   if (!ACTIVE_YEARS.length) throw new Error('No hay periodos vacacionales activos.');
-  const current = new Date().getFullYear();
-  CURRENT_YEAR = ACTIVE_YEARS.includes(current) ? current : ACTIVE_YEARS[ACTIVE_YEARS.length - 1];
-  $year.innerHTML = ACTIVE_YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
-  $year.value = String(CURRENT_YEAR);
+  $year.replaceChildren(
+    new Option('Selecciona un año…', '', true, true),
+    ...ACTIVE_YEARS.map(year => new Option(String(year), String(year)))
+  );
+  $year.options[0].disabled = true;
+  $year.disabled = false;
   syncYearUi();
 }
 
@@ -563,6 +567,7 @@ async function loadMine(empId){
 }
 
 async function submitRequest(){
+  if (!CURRENT_YEAR) return showMsg('Primero selecciona el año.');
   const empId = $emp.value;
   const s = $start.value;
   const t = $end.value;

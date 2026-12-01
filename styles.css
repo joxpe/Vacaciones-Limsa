@@ -125,3 +125,16 @@ details.card summary {
   .grid { grid-template-columns: 1fr; }
   .container { margin: 24px auto; }
 }
+
+.year-instruction {
+  margin: 0 0 8px;
+  color: var(--limsa-navy);
+  font-weight: 700;
+}
+
+#request-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

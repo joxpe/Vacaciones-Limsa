@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vacaciones LIMSA</title>
   <link rel="stylesheet" href="limsa-brand.css?v=2026.12.01.5">
-  <link rel="stylesheet" href="styles.css?v=2026.12.01.5">
+  <link rel="stylesheet" href="styles.css?v=2026.12.01.6">
 </head>
 <body>
   <header class="limsa-header">
@@ -34,52 +34,55 @@
 
     <div class="card">
       <label for="vacation-year">Periodo vacacional</label>
-      <select id="vacation-year">
+      <p id="year-instruction" class="year-instruction">Primero selecciona el año</p>
+      <select id="vacation-year" aria-describedby="year-instruction" required disabled>
         <option value="">Cargando periodos…</option>
       </select>
 
-      <label for="warehouse">Bodega</label>
-      <select id="warehouse">
-        <option value="">Todas las bodegas</option>
-      </select>
+      <fieldset id="request-fields" disabled>
+        <label for="warehouse">Bodega</label>
+        <select id="warehouse">
+          <option value="">Todas las bodegas</option>
+        </select>
 
-      <label for="search" style="margin-top:10px;">Buscar nombre</label>
-      <input type="text" id="search" placeholder="Escribe para filtrar…">
+        <label for="search" style="margin-top:10px;">Buscar nombre</label>
+        <input type="text" id="search" placeholder="Escribe para filtrar…">
 
-      <label for="employee" style="margin-top:10px;">Colaborador</label>
-      <select id="employee">
-        <option value="">Cargando colaboradores…</option>
-      </select>
+        <label for="employee" style="margin-top:10px;">Colaborador</label>
+        <select id="employee">
+          <option value="">Cargando colaboradores…</option>
+        </select>
 
-      <div id="emp-info" class="emp-info" hidden>
-        <div><strong>Localización:</strong> <span id="v-localizacion">-</span></div>
-        <div><strong>Departamento:</strong> <span id="v-departamento">-</span></div>
-        <div><strong>Bodega:</strong> <span id="v-bodega">-</span></div>
-        <div><strong>Ingreso:</strong> <span id="v-ingreso">-</span> <small>(<span id="v-antig">-</span> años)</small></div>
-        <div><strong>Cupo <span class="selected-year-label">—</span>:</strong> <span id="v-cupo">-</span></div>
-        <div><strong>Arrastre anterior:</strong> <span id="v-carryover">-</span></div>
-        <div><strong>Disponibles en el periodo:</strong> <span id="v-available">-</span></div>
-        <div><strong>Programados:</strong> <span id="v-usado">-</span></div>
-        <div><strong>Restantes:</strong> <span id="v-restante">-</span></div>
-        <div><strong>Elegible desde:</strong> <span id="v-eligible">-</span></div>
-      </div>
-
-      <div class="grid">
-        <div>
-          <label for="start">Inicio</label>
-          <input type="date" id="start" required>
+        <div id="emp-info" class="emp-info" hidden>
+          <div><strong>Localización:</strong> <span id="v-localizacion">-</span></div>
+          <div><strong>Departamento:</strong> <span id="v-departamento">-</span></div>
+          <div><strong>Bodega:</strong> <span id="v-bodega">-</span></div>
+          <div><strong>Ingreso:</strong> <span id="v-ingreso">-</span> <small>(<span id="v-antig">-</span> años)</small></div>
+          <div><strong>Cupo <span class="selected-year-label">—</span>:</strong> <span id="v-cupo">-</span></div>
+          <div><strong>Arrastre anterior:</strong> <span id="v-carryover">-</span></div>
+          <div><strong>Disponibles en el periodo:</strong> <span id="v-available">-</span></div>
+          <div><strong>Programados:</strong> <span id="v-usado">-</span></div>
+          <div><strong>Restantes:</strong> <span id="v-restante">-</span></div>
+          <div><strong>Elegible desde:</strong> <span id="v-eligible">-</span></div>
         </div>
-        <div>
-          <label for="end">Fin</label>
-          <input type="date" id="end" required>
-        </div>
-      </div>
 
-      <button id="submit">Enviar solicitud</button>
+        <div class="grid">
+          <div>
+            <label for="start">Inicio</label>
+            <input type="date" id="start" required>
+          </div>
+          <div>
+            <label for="end">Fin</label>
+            <input type="date" id="end" required>
+          </div>
+        </div>
+
+        <button id="submit">Enviar solicitud</button>
+      </fieldset>
       <div id="msg" class="msg"></div>
     </div>
 
-    <details class="card">
+    <details class="card" id="request-history" hidden>
       <summary>Ver mis solicitudes (<span class="selected-year-label">—</span>)</summary>
       <div id="my-requests"></div>
     </details>
@@ -88,6 +91,6 @@
   <script src="supabase-config.js?v=2026.12.01.4"></script>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script type="module" src="main.js?v=2026.12.01.4"></script>
+  <script type="module" src="main.js?v=2026.12.01.6"></script>
 </body>
 </html>
