@@ -151,6 +151,8 @@ const empExportBtn   = $("#emp-export-btn");
 const empImportInput = $("#emp-import-input");
 const empForm        = $("#emp-form");
 const empSaveBtn     = $("#emp-save-btn") || empForm?.querySelector('button[type="submit"]');
+const empCancelEditBtn = $("#emp-cancel-edit-btn");
+const empFormTitle   = $("#emp-form-title");
 const empMsg         = $("#emp-msg");
 const holidayDesc      = $("#holiday-desc");
 const holidayStart     = $("#holiday-start");
@@ -176,6 +178,14 @@ const periodSaveBtn     = $("#period-save-btn");
 const periodRefreshBtn  = $("#period-refresh-btn");
 const periodMsg         = $("#period-msg");
 const periodList        = $("#period-list");
+const cuposSearch       = $("#cupos-search");
+const cuposYearSelect   = $("#cupos-year");
+const cuposRefreshBtn   = $("#cupos-refresh-btn");
+const cuposExportBtn    = $("#cupos-export-btn");
+const cuposCount        = $("#cupos-count");
+const cuposMsg          = $("#cupos-msg");
+const cuposTable        = $("#cupos-table");
+const cuposRowsBody     = $("#cupos-rows");
 
 let HOLIDAY_EDIT_DATE = null;
 let BLACKOUT_EDIT_ID = null;
@@ -234,7 +244,13 @@ const coverEmpty        = $("#cover-empty");
 let VAC_DATA = [];
 let EMP_DATA = [];
 let EMP_BY_ID = {};
+let EMP_EDIT_ID = null;
 let COVERAGES_BY_REQ = {};
+let CUPOS_ROWS = [];
+let CUPOS_SORT_FIELD = "nombre";
+let CUPOS_SORT_DIR = "asc";
+let CUPOS_LOAD_SEQ = 0;
+const CUPOS_COLLATOR = new Intl.Collator("es-MX", { sensitivity: "base", numeric: true });
 
 let CURRENT_BODEGAS = [];   // multiselección de bodegas
 let CURRENT_DEPTO   = "";   // "", o departamento exacto
@@ -1264,6 +1280,14 @@ function showEmpMsg(text, ok = false) {
   empMsg.className = "msg " + (ok ? "ok" : "err");
 }
 
+function resetEmployeeForm() {
+  EMP_EDIT_ID = null;
+  empForm?.reset();
+  if (empFormTitle) empFormTitle.textContent = "Alta";
+  if (empSaveBtn) empSaveBtn.textContent = "➕ Dar de alta empleado";
+  if (empCancelEditBtn) empCancelEditBtn.hidden = true;
+}
+
 function normalizeText(v) { return (v == null ? "" : String(v)).trim().toLowerCase(); }
 function normTxt(s){
   return (s || "")
@@ -1332,7 +1356,7 @@ if (empSearch) {
 
 // Lee empleados desde la tabla employees
 async function loadEmployeesAdmin() {
-  if (!empList) return;
+  if (!empList) return false;
   empList.innerHTML = "<p>Cargando empleados…</p>";
   showEmpMsg("");
 
@@ -1345,12 +1369,13 @@ async function loadEmployeesAdmin() {
     console.error("Error al leer empleados:", error);
     empList.innerHTML = "<p style='color:red;'>Error al leer empleados.</p>";
     showEmpMsg("Error al leer empleados: " + (error.message || ""), false);
-    return;
+    return false;
   }
 
   EMP_DATA = data || [];
   for (const e of EMP_DATA) EMP_BY_ID[e.id] = EMP_BY_ID[e.id] || e;
   renderEmployeesAdmin();
+  return true;
 }
 
 function renderEmployeesAdmin() {
@@ -1394,7 +1419,7 @@ function renderEmployeesAdmin() {
         <td>${escapeHtml(fi)}</td>
         <td class="emp-actions">
           <button type="button" onclick="empQuickVacation('${e.id}','${(e.nombre||"").replace(/"/g,'&quot;')}')">➕</button>
-          <button type="button" onclick="empEdit('${e.id}')">✏️</button>
+          <button type="button" data-emp-action="edit" data-emp-id="${escapeHtml(e.id)}" title="Editar colaborador" aria-label="Editar ${escapeHtml(e.nombre || "colaborador")}">✏️</button>
           <button type="button" onclick="empDelete('${e.id}')">🗑</button>
         </td>
       </tr>
@@ -1437,7 +1462,7 @@ function renderEmployeesAdmin() {
   });
 }
 
-// Alta de empleado desde el formulario (RPC admin)
+// Alta y edición de empleado desde el formulario (RPC admin)
 if (empForm) {
   empForm.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -1456,7 +1481,7 @@ if (empForm) {
       return;
     }
 
-    const originalBtn = empSaveBtn?.textContent || "➕ Dar de alta empleado";
+    const editId = EMP_EDIT_ID;
     if (empSaveBtn) {
       empSaveBtn.disabled = true;
       empSaveBtn.textContent = "Guardando...";
@@ -1480,99 +1505,96 @@ if (empForm) {
         throw new Error("Tu sesión no está reconocida como admin en la tabla admins.");
       }
 
-      const rowToInsert = [{
-        nombre,
-        bodega,
-        departamento: depto || null,
-        localizacion: loc || null,
-        rol,
-        fecha_ingreso: ing
-      }];
+      if (editId) {
+        const { data, error } = await supabase.rpc("employees_update_admin", {
+          p_id: editId,
+          p_nombre: nombre,
+          p_bodega: bodega,
+          p_departamento: depto || null,
+          p_localizacion: loc || null,
+          p_rol: rol,
+          p_fecha_ingreso: ing
+        });
+        if (error) throw error;
+        if (data !== true) throw new Error("Supabase no confirmó la actualización del empleado.");
 
-      const rpcPromise = supabase.rpc("employees_import_admin", {
-        p_rows: rowToInsert
-      });
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera agotado al guardar. Revisa si el proyecto de Supabase tiene un bloqueo activo o si el RPC employees_import_admin está respondiendo.")), 12000));
-      const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
-      if (error) throw error;
+        resetEmployeeForm();
+        const refreshed = await loadEmployeesAdmin();
+        if (refreshed) showEmpMsg("Empleado actualizado correctamente.", true);
+      } else {
+        const rowToInsert = [{
+          nombre,
+          bodega,
+          departamento: depto || null,
+          localizacion: loc || null,
+          rol,
+          fecha_ingreso: ing
+        }];
 
-      const inserted = Number(data ?? 0);
-      if (!Number.isFinite(inserted) || inserted < 1) {
-        throw new Error("El alta no devolvió confirmación de inserción.");
+        const rpcPromise = supabase.rpc("employees_import_admin", {
+          p_rows: rowToInsert
+        });
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Tiempo de espera agotado al guardar. Revisa si el proyecto de Supabase tiene un bloqueo activo o si el RPC employees_import_admin está respondiendo.")), 12000));
+        const { data, error } = await Promise.race([rpcPromise, timeoutPromise]);
+        if (error) throw error;
+
+        const inserted = Number(data ?? 0);
+        if (!Number.isFinite(inserted) || inserted < 1) {
+          throw new Error("El alta no devolvió confirmación de inserción.");
+        }
+
+        resetEmployeeForm();
+        const refreshed = await loadEmployeesAdmin();
+        if (refreshed) showEmpMsg("Empleado dado de alta correctamente.", true);
       }
-
-      showEmpMsg("Empleado dado de alta correctamente.", true);
-      if (empNombre) empNombre.value = "";
-      if (empBod)    empBod.value    = "";
-      if (empDepto)  empDepto.value  = "";
-      if (empLoc)    empLoc.value    = "";
-      if (empRol)    empRol.value    = "";
-      if (empIng)    empIng.value    = "";
-
-      loadEmployeesAdmin().catch(err => {
-        console.error("Recarga de empleados posterior al alta falló:", err);
-      });
     } catch (err) {
-      console.error("Error al dar de alta empleado:", err);
-      showEmpMsg("No se pudo dar de alta: " + (err?.message || err?.error_description || "Error desconocido"), false);
+      console.error(EMP_EDIT_ID ? "Error al actualizar empleado:" : "Error al dar de alta empleado:", err);
+      const action = EMP_EDIT_ID ? "actualizar" : "dar de alta";
+      showEmpMsg(`No se pudo ${action}: ` + (err?.message || err?.error_description || "Error desconocido"), false);
     } finally {
       if (empSaveBtn) {
         empSaveBtn.disabled = false;
-        empSaveBtn.textContent = originalBtn;
+        empSaveBtn.textContent = EMP_EDIT_ID ? "💾 Guardar cambios" : "➕ Dar de alta empleado";
       }
     }
   });
 }
 
 // Editar empleado
-window.empEdit = async (id) => {
+window.empEdit = (id) => {
   const emp = (EMP_DATA || []).find(e => e.id === id);
   if (!emp) {
-    alert("No se encontró el empleado.");
+    showEmpMsg("No se encontró el empleado para editar.", false);
     return;
   }
 
-  const nombre = prompt("Nombre:", emp.nombre || "");
-  if (nombre === null) return;
+  EMP_EDIT_ID = emp.id;
+  if (empNombre) empNombre.value = emp.nombre || "";
+  if (empBod) empBod.value = emp.bodega || "";
+  if (empDepto) empDepto.value = emp.departamento || "";
+  if (empLoc) empLoc.value = emp.localizacion || "";
+  if (empRol) empRol.value = emp.rol || "";
+  if (empIng) empIng.value = emp.fecha_ingreso ? String(emp.fecha_ingreso).slice(0, 10) : "";
+  if (empFormTitle) empFormTitle.textContent = "Editar colaborador";
+  if (empSaveBtn) empSaveBtn.textContent = "💾 Guardar cambios";
+  if (empCancelEditBtn) empCancelEditBtn.hidden = false;
 
-  const bodega = prompt("Bodega:", emp.bodega || "");
-  if (bodega === null) return;
-
-  const depto = prompt("Departamento:", emp.departamento || "");
-  if (depto === null) return;
-
-  const loc = prompt("Localización:", emp.localizacion || "");
-  if (loc === null) return;
-
-  const rol = prompt("Rol:", emp.rol || "");
-  if (rol === null) return;
-
-  const fiDefault = emp.fecha_ingreso ? String(emp.fecha_ingreso).slice(0,10) : "";
-  const fi = prompt("Fecha de ingreso (YYYY-MM-DD):", fiDefault);
-  if (fi === null || !fi.trim()) {
-    alert("La fecha de ingreso es obligatoria.");
-    return;
-  }
-
-  const { data, error } = await supabase.rpc("employees_update_admin", {
-    p_id:            id,
-    p_nombre:        nombre.trim(),
-    p_bodega:        bodega.trim() || null,
-    p_departamento:  depto.trim()  || null,
-    p_localizacion:  loc.trim()    || null,
-    p_rol:           rol.trim().toLowerCase() || null,
-    p_fecha_ingreso: fi.trim()
-  });
-
-  if (error || data !== true) {
-    console.error("Error al actualizar empleado:", error);
-    alert("No se pudo actualizar el empleado: " + (error?.message || "RPC devolvió falso"));
-    return;
-  }
-
-  await loadEmployeesAdmin();
-  showEmpMsg("Empleado actualizado correctamente.", true);
+  showEmpMsg(`Editando a ${emp.nombre || "colaborador"}.`, true);
+  empForm?.scrollIntoView({ behavior: "smooth", block: "center" });
+  empNombre?.focus({ preventScroll: true });
 };
+
+if (empCancelEditBtn) empCancelEditBtn.addEventListener("click", () => {
+  resetEmployeeForm();
+  showEmpMsg("");
+});
+
+if (empList) empList.addEventListener("click", async (event) => {
+  const editButton = event.target.closest('button[data-emp-action="edit"]');
+  if (!editButton) return;
+  event.preventDefault();
+  window.empEdit(editButton.dataset.empId);
+});
 
 // Borrar empleado
 window.empDelete = async (id) => {
@@ -1977,6 +1999,316 @@ async function saveVacationPeriod(){
 
 
 
+function setCuposMsg(text, ok=true){
+  if (!cuposMsg) return;
+  cuposMsg.textContent = text || "";
+  cuposMsg.className = "msg " + (ok ? "ok" : "err");
+}
+
+function formatCuposDate(value){
+  const match = String(value || "").slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return "—";
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat("es-MX", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC"
+  }).format(date);
+}
+
+function tenureMonthsFromDate(value){
+  const match = String(value || "").slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const start = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  const now = new Date();
+  let months = (now.getUTCFullYear() - start.getUTCFullYear()) * 12
+    + now.getUTCMonth() - start.getUTCMonth();
+  if (now.getUTCDate() < start.getUTCDate()) months -= 1;
+  return Math.max(0, months);
+}
+
+function formatCuposTenure(months){
+  if (months == null) return "—";
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
+  return years + (years === 1 ? " año " : " años ")
+    + remainingMonths + (remainingMonths === 1 ? " mes" : " meses");
+}
+
+function formatCuposDays(value){
+  if (value == null || value === "") return "—";
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 }).format(number)
+    : "—";
+}
+
+function cuposSortValue(row, field){
+  if (field === "antiguedad_meses") return row.antiguedad_meses;
+  return row[field];
+}
+
+function compareCuposRows(a, b, field){
+  const valueA = cuposSortValue(a, field);
+  const valueB = cuposSortValue(b, field);
+  const emptyA = valueA == null || valueA === "";
+  const emptyB = valueB == null || valueB === "";
+  if (emptyA !== emptyB) return emptyA ? 1 : -1;
+  if (emptyA && emptyB) return 0;
+
+  let comparison = 0;
+  if (["antiguedad_meses", "base_entitlement", "carryover", "available", "used", "remaining"].includes(field)) {
+    comparison = Number(valueA) - Number(valueB);
+  } else {
+    comparison = CUPOS_COLLATOR.compare(String(valueA), String(valueB));
+  }
+  if (field !== "nombre" && comparison === 0) {
+    comparison = CUPOS_COLLATOR.compare(String(a.nombre || ""), String(b.nombre || ""));
+  }
+  return CUPOS_SORT_DIR === "asc" ? comparison : -comparison;
+}
+
+function getVisibleCuposRows(){
+  const query = normTxt(cuposSearch?.value || "");
+  return CUPOS_ROWS
+    .filter(row => !query || [row.nombre, row.bodega, row.departamento, row.localizacion, row.rol]
+      .some(value => normTxt(value).includes(query)))
+    .sort((a, b) => compareCuposRows(a, b, CUPOS_SORT_FIELD));
+}
+
+function renderCuposTable(){
+  if (!cuposTable || !cuposRowsBody) return;
+  const query = normTxt(cuposSearch?.value || "");
+  const sortedRows = getVisibleCuposRows();
+  if (cuposCount) {
+    const countLabel = query
+      ? sortedRows.length + " de " + CUPOS_ROWS.length + " colaboradores"
+      : CUPOS_ROWS.length + " colaboradores";
+    const yearLabel = cuposYearSelect?.value ? " · periodo " + cuposYearSelect.value : "";
+    cuposCount.textContent = countLabel + yearLabel;
+  }
+  if (!sortedRows.length) {
+    const emptyMessage = query
+      ? "No hay colaboradores que coincidan con la búsqueda."
+      : "No hay colaboradores para mostrar.";
+    cuposRowsBody.innerHTML = '<tr><td colspan="13" class="muted">' + emptyMessage + '</td></tr>';
+  } else {
+    cuposRowsBody.innerHTML = sortedRows.map(row => {
+      const values = [
+        row.nombre || "",
+        row.bodega || "",
+        row.departamento || "",
+        row.localizacion || "",
+        row.rol || "",
+        formatCuposDate(row.fecha_ingreso),
+        formatCuposTenure(row.antiguedad_meses),
+        formatCuposDays(row.base_entitlement),
+        formatCuposDays(row.carryover),
+        formatCuposDays(row.available),
+        formatCuposDays(row.used),
+        formatCuposDays(row.remaining),
+        formatCuposDate(row.eligible_from)
+      ];
+      return "<tr>" + values.map((value, index) => {
+        const isNumber = index >= 7 && index <= 11;
+        return '<td' + (isNumber ? ' class="cupos-number"' : '') + '>' + escapeHtml(value) + '</td>';
+      }).join("") + "</tr>";
+    }).join("");
+  }
+
+  cuposTable.querySelectorAll("thead th[data-sort]").forEach(th => {
+    const button = th.querySelector("button[data-sort]");
+    if (!button) return;
+    const active = button.dataset.sort === CUPOS_SORT_FIELD;
+    const direction = CUPOS_SORT_DIR === "asc" ? "ascending" : "descending";
+    th.setAttribute("aria-sort", active ? direction : "none");
+    button.textContent = (button.dataset.label || button.textContent.replace(/[ ↑↓]$/, ""))
+      + (active ? (CUPOS_SORT_DIR === "asc" ? " ↑" : " ↓") : "");
+  });
+}
+
+function exportCuposCSV(){
+  const year = Number(cuposYearSelect?.value);
+  if (!Number.isInteger(year) || !CUPOS_ROWS.length) {
+    setCuposMsg("Selecciona un periodo con información para exportar.", false);
+    return;
+  }
+
+  const rows = getVisibleCuposRows();
+  if (!rows.length) {
+    setCuposMsg("No hay colaboradores para exportar con esta búsqueda.", false);
+    return;
+  }
+
+  const header = [
+    "Periodo", "Colaborador", "Bodega", "Departamento", "Localización", "Rol",
+    "Ingreso (YYYY-MM-DD)", "Antigüedad (meses)", "Cupo (días)", "Arrastre (días)",
+    "Disponibles (días)", "Programados (días)", "Restantes (días)", "Elegible desde (YYYY-MM-DD)"
+  ];
+  const csvCell = value => {
+    const text = String(value ?? "");
+    const safeText = /^[\t\r ]*[=+@-]/.test(text) ? "'" + text : text;
+    return '"' + safeText.replace(/"/g, '""') + '"';
+  };
+  const csvRows = rows.map(row => [
+    year,
+    row.nombre,
+    row.bodega,
+    row.departamento,
+    row.localizacion,
+    row.rol,
+    row.fecha_ingreso ? String(row.fecha_ingreso).slice(0, 10) : "",
+    row.antiguedad_meses,
+    row.base_entitlement,
+    row.carryover,
+    row.available,
+    row.used,
+    row.remaining,
+    row.eligible_from ? String(row.eligible_from).slice(0, 10) : ""
+  ]);
+  const csv = "\uFEFF" + [header, ...csvRows]
+    .map(row => row.map(csvCell).join(","))
+    .join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `cupos_vacacionales_${year}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setCuposMsg(`CSV del periodo ${year} generado (${rows.length} colaborador(es)).`, true);
+}
+
+async function loadCuposBalances(year){
+  const selectedYear = Number(year);
+  if (!Number.isInteger(selectedYear) || !cuposRowsBody) return;
+  const loadSeq = ++CUPOS_LOAD_SEQ;
+  if (cuposRefreshBtn) cuposRefreshBtn.disabled = true;
+  if (cuposExportBtn) cuposExportBtn.disabled = true;
+  if (cuposCount) cuposCount.textContent = "";
+  cuposRowsBody.innerHTML = '<tr><td colspan="13" class="muted">Cargando saldos…</td></tr>';
+  setCuposMsg("Cargando saldos del periodo " + selectedYear + "…", true);
+
+  try {
+    if (!EMP_DATA.length && !(await loadEmployeesAdmin())) {
+      throw new Error("No se pudo cargar la lista de colaboradores.");
+    }
+    const employees = [...EMP_DATA];
+    if (!employees.length) {
+      if (loadSeq !== CUPOS_LOAD_SEQ) return;
+      CUPOS_ROWS = [];
+      renderCuposTable();
+      if (cuposExportBtn) cuposExportBtn.disabled = true;
+      setCuposMsg("No hay colaboradores registrados.", true);
+      return;
+    }
+
+    const rows = new Array(employees.length);
+    let nextIndex = 0;
+    let failedCount = 0;
+    const worker = async () => {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= employees.length || loadSeq !== CUPOS_LOAD_SEQ) return;
+        const employee = employees[index];
+        try {
+          const { data, error } = await supabase.rpc("vac_employee_year_balance", {
+            p_emp_id: employee.id,
+            p_year: selectedYear,
+            p_exclude_request: null
+          });
+          const balance = Array.isArray(data) ? data[0] : data;
+          if (error || !balance) throw error || new Error("Sin saldo para el periodo.");
+          rows[index] = {
+            ...employee,
+            ...balance,
+            antiguedad_meses: tenureMonthsFromDate(employee.fecha_ingreso)
+          };
+        } catch (_error) {
+          failedCount += 1;
+          rows[index] = {
+            ...employee,
+            base_entitlement: null,
+            carryover: null,
+            available: null,
+            used: null,
+            remaining: null,
+            eligible_from: null,
+            antiguedad_meses: tenureMonthsFromDate(employee.fecha_ingreso),
+            summary_error: true
+          };
+        }
+      }
+    };
+
+    const workerCount = Math.min(8, employees.length);
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    if (loadSeq !== CUPOS_LOAD_SEQ) return;
+
+    CUPOS_ROWS = rows;
+    renderCuposTable();
+    if (cuposExportBtn) cuposExportBtn.disabled = rows.length === 0;
+    setCuposMsg(
+      failedCount ? "No se pudo cargar el saldo de " + failedCount + " colaborador(es)." : "",
+      failedCount === 0
+    );
+  } catch (error) {
+    if (loadSeq !== CUPOS_LOAD_SEQ) return;
+    CUPOS_ROWS = [];
+    renderCuposTable();
+    if (cuposExportBtn) cuposExportBtn.disabled = true;
+    setCuposMsg("No se pudieron cargar los cupos: " + (error?.message || "error inesperado"), false);
+  } finally {
+    if (loadSeq === CUPOS_LOAD_SEQ && cuposRefreshBtn) cuposRefreshBtn.disabled = false;
+  }
+}
+
+async function loadCuposModule(refreshEmployees=false){
+  if (!cuposYearSelect) return;
+  if (cuposExportBtn) cuposExportBtn.disabled = true;
+  cuposYearSelect.disabled = true;
+  cuposYearSelect.innerHTML = '<option value="">Cargando periodos…</option>';
+  if (cuposRowsBody) cuposRowsBody.innerHTML = '<tr><td colspan="13" class="muted">Cargando periodos…</td></tr>';
+  if (cuposCount) cuposCount.textContent = "";
+  setCuposMsg("Cargando periodos…", true);
+
+  try {
+    if (refreshEmployees || !EMP_DATA.length) {
+      if (!(await loadEmployeesAdmin())) {
+        throw new Error("No se pudo cargar la lista de colaboradores.");
+      }
+    }
+    const { data, error } = await supabase.rpc("vacation_years_list");
+    if (error) throw error;
+    const years = [...new Set((data || [])
+      .filter(row => row.is_active)
+      .map(row => Number(row.year))
+      .filter(Number.isInteger))].sort((a, b) => a - b);
+    if (!years.length) {
+      cuposYearSelect.innerHTML = '<option value="">Sin periodos activos</option>';
+      if (cuposRowsBody) cuposRowsBody.innerHTML = '<tr><td colspan="13" class="muted">No hay periodos activos.</td></tr>';
+      setCuposMsg("No hay periodos vacacionales activos.", false);
+      return;
+    }
+
+    cuposYearSelect.innerHTML = years.map(year =>
+      '<option value="' + year + '">' + year + '</option>'
+    ).join("");
+    const currentYear = new Date().getFullYear();
+    const selectedYear = years.includes(currentYear) ? currentYear : years[years.length - 1];
+    cuposYearSelect.value = String(selectedYear);
+    cuposYearSelect.disabled = false;
+    await loadCuposBalances(selectedYear);
+  } catch (error) {
+    cuposYearSelect.innerHTML = '<option value="">Error al cargar</option>';
+    if (cuposRowsBody) cuposRowsBody.innerHTML = '<tr><td colspan="13" class="muted">No fue posible cargar los periodos.</td></tr>';
+    setCuposMsg("No se pudieron cargar los periodos: " + (error?.message || "error inesperado"), false);
+  }
+}
+
 function setHolidayMsg(text, ok=true){
   if (!holidayMsg) return;
   holidayMsg.textContent = text || "";
@@ -2204,6 +2536,7 @@ async function saveBlackoutForm(){
     "solicitudes": document.getElementById("tab-solicitudes"),
     "alta-vac": document.getElementById("tab-alta-vac"),
     "colaboradores": document.getElementById("tab-colaboradores"),
+    "cupos": document.getElementById("tab-cupos"),
     "periodos": document.getElementById("tab-periodos"),
     "feriados": document.getElementById("tab-feriados"),
     "blackouts": document.getElementById("tab-blackouts"),
@@ -2221,6 +2554,7 @@ async function saveBlackoutForm(){
 
     if (key === "feriados") loadHolidaysAdmin();
     if (key === "blackouts") loadBlackoutsAdmin();
+    if (key === "cupos") loadCuposModule(true);
     if (key === "periodos") loadVacationPeriods();
 
     // Fix: cuando cambias de módulo, recalcula layout si hay algo sticky
@@ -2288,6 +2622,22 @@ if (holidayList) holidayList.addEventListener('click', async (ev) => {
 
 if (periodSaveBtn) periodSaveBtn.addEventListener('click', saveVacationPeriod);
 if (periodRefreshBtn) periodRefreshBtn.addEventListener('click', loadVacationPeriods);
+if (cuposYearSelect) cuposYearSelect.addEventListener("change", () => loadCuposBalances(cuposYearSelect.value));
+if (cuposRefreshBtn) cuposRefreshBtn.addEventListener("click", () => loadCuposModule(true));
+if (cuposExportBtn) cuposExportBtn.addEventListener("click", exportCuposCSV);
+if (cuposSearch) cuposSearch.addEventListener("input", renderCuposTable);
+if (cuposTable) cuposTable.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-sort]");
+  if (!button) return;
+  const field = button.dataset.sort;
+  if (CUPOS_SORT_FIELD === field) {
+    CUPOS_SORT_DIR = CUPOS_SORT_DIR === "asc" ? "desc" : "asc";
+  } else {
+    CUPOS_SORT_FIELD = field;
+    CUPOS_SORT_DIR = "asc";
+  }
+  renderCuposTable();
+});
 if (periodList) periodList.addEventListener('click', (ev) => {
   const btn = ev.target.closest('button[data-period-edit]');
   if (!btn) return;

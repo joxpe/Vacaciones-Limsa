@@ -159,6 +159,10 @@ body {
   background: var(--limsa-hover);
 }
 
+.emp-form #emp-cancel-edit-btn {
+  background: #64748b;
+}
+
 /* Lista de empleados */
 .emp-list {
   margin-top: 14px;
@@ -440,6 +444,106 @@ body {
 .blackout-row-actions button{ padding:6px 10px; border-radius:8px; border:1px solid #d1d5db; background:#fff; cursor:pointer; }
 @media (max-width: 900px){ .blackout-form-grid{ grid-template-columns:1fr 1fr; } }
 @media (max-width: 560px){ .blackout-form-grid{ grid-template-columns:1fr; } .blackout-row-actions{ flex-direction:column; } }
+
+.cupos-heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+}
+.cupos-heading h2{ margin-bottom:6px; }
+.cupos-heading p{ margin:0 0 12px; }
+.cupos-controls{
+  display:flex;
+  align-items:flex-end;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.cupos-controls label{
+  display:block;
+  margin-bottom:4px;
+  font-size:13px;
+}
+.cupos-controls select{
+  min-width:150px;
+  padding:8px 10px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  background:#fff;
+}
+.cupos-controls input[type="search"]{
+  width:260px;
+  padding:8px 10px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  background:#fff;
+  box-sizing:border-box;
+}
+.cupos-status{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  min-height:30px;
+}
+.cupos-status .msg{ margin:0; }
+.cupos-table-wrap{
+  margin-top:10px;
+  max-height:70vh;
+  overflow:auto;
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+}
+.cupos-table{
+  width:100%;
+  min-width:1320px;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:13px;
+}
+.cupos-table th,
+.cupos-table td{
+  padding:9px 10px;
+  border-bottom:1px solid #e5e7eb;
+  text-align:left;
+  white-space:nowrap;
+}
+.cupos-table th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#f3f4f6;
+}
+.cupos-table tbody tr:nth-child(even){ background:#fafbfc; }
+.cupos-table tbody tr:hover{ background:#eef5fa; }
+.cupos-table td.cupos-number{
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.cupos-sort{
+  appearance:none;
+  border:0;
+  padding:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+}
+.cupos-sort:hover{ text-decoration:underline; }
+.cupos-sort:focus-visible{
+  outline:2px solid var(--limsa-accent);
+  outline-offset:3px;
+  border-radius:3px;
+}
+@media (max-width: 560px){
+  .cupos-controls{ width:100%; }
+  .cupos-controls > div{ flex:1; }
+  .cupos-controls select{ width:100%; }
+  .cupos-controls input[type="search"]{ width:100%; min-width:0; }
+}
 
 
 .vac-emp-inline {

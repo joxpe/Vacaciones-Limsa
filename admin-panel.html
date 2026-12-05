@@ -8,7 +8,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Administrador Vacaciones</title>
   <link rel="stylesheet" href="limsa-brand.css?v=2026.12.01.5">
-  <link rel="stylesheet" href="admin-panel.css?v=2026.12.01.5">
+  <link rel="stylesheet" href="admin-panel.css?v=2026.12.01.10">
 </head>
 <body>
   <header class="limsa-header">
@@ -16,7 +16,7 @@
       <img class="limsa-logo" src="limsa-logo.png" width="384" height="123" alt="LIMSA">
       <div class="limsa-header-heading">
         <h1>Panel de Vacaciones (Administrador)</h1>
-        <small class="limsa-header-version">Versión 2026.12.01.5</small>
+        <small class="limsa-header-version">Versión 2026.12.01.10</small>
       </div>
       <div class="limsa-header-actions">
         <a href="index.html?v=2026.12.01.5" class="limsa-header-button" title="Regresar a inicio">Regresar</a>
@@ -40,6 +40,7 @@
       <button type="button" class="ap-tab active" data-tab="solicitudes">Solicitudes</button>
       <button type="button" class="ap-tab" data-tab="alta-vac">Alta vacaciones</button>
       <button type="button" class="ap-tab" data-tab="colaboradores">Colaboradores</button>
+      <button type="button" class="ap-tab" data-tab="cupos">Cupos</button>
       <button type="button" class="ap-tab" data-tab="periodos">Periodos</button>
       <button type="button" class="ap-tab" data-tab="feriados">Feriados</button>
       <button type="button" class="ap-tab" data-tab="blackouts">Fechas bloqueadas</button>
@@ -179,7 +180,7 @@
       </div>
 
         <div id="emp-sub-alta" class="emp-block">
-          <h3 class="emp-block-title">Alta</h3>
+          <h3 class="emp-block-title" id="emp-form-title">Alta</h3>
 <form id="emp-form" class="emp-form" novalidate>
         <div class="emp-grid">
           <div>
@@ -209,6 +210,7 @@
         </div>
 
         <button type="submit" id="emp-save-btn">➕ Dar de alta empleado</button>
+        <button type="button" id="emp-cancel-edit-btn" hidden>Cancelar edición</button>
       </form>
 <div id="emp-msg" class="msg"></div>
         </div>
@@ -216,6 +218,60 @@
         <div id="emp-sub-lista" class="emp-block">
           <h3 class="emp-block-title">Listado</h3>
 <div id="emp-list" class="emp-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Módulo: Cupos vacacionales -->
+    <section id="tab-cupos" class="ap-module hidden" aria-hidden="true">
+      <div class="card">
+        <div class="cupos-heading">
+          <div>
+            <h2 style="margin-top:0;">Cupos de vacaciones</h2>
+            <p class="muted">Consulta los saldos de todos los colaboradores por periodo. Selecciona un encabezado para ordenar la columna.</p>
+          </div>
+          <div class="cupos-controls">
+            <div class="cupos-search-control">
+              <label for="cupos-search">Buscar colaborador</label>
+              <input id="cupos-search" type="search" placeholder="Nombre, bodega o departamento…" autocomplete="off">
+            </div>
+            <div>
+              <label for="cupos-year">Año</label>
+              <select id="cupos-year" disabled>
+                <option value="">Cargando periodos…</option>
+              </select>
+            </div>
+            <button type="button" id="cupos-refresh-btn" class="secondary">🔄 Actualizar</button>
+            <button type="button" id="cupos-export-btn" class="secondary" disabled>⬇️ Exportar CSV</button>
+          </div>
+        </div>
+        <div class="cupos-status">
+          <span id="cupos-count" class="muted"></span>
+          <div id="cupos-msg" class="msg" aria-live="polite"></div>
+        </div>
+        <div class="cupos-table-wrap">
+          <table id="cupos-table" class="cupos-table">
+            <thead>
+              <tr>
+                <th scope="col" data-sort="nombre" aria-sort="ascending"><button type="button" class="cupos-sort" data-sort="nombre" data-label="Colaborador">Colaborador ↑</button></th>
+                <th scope="col" data-sort="bodega" aria-sort="none"><button type="button" class="cupos-sort" data-sort="bodega" data-label="Bodega">Bodega</button></th>
+                <th scope="col" data-sort="departamento" aria-sort="none"><button type="button" class="cupos-sort" data-sort="departamento" data-label="Departamento">Departamento</button></th>
+                <th scope="col" data-sort="localizacion" aria-sort="none"><button type="button" class="cupos-sort" data-sort="localizacion" data-label="Localización">Localización</button></th>
+                <th scope="col" data-sort="rol" aria-sort="none"><button type="button" class="cupos-sort" data-sort="rol" data-label="Rol">Rol</button></th>
+                <th scope="col" data-sort="fecha_ingreso" aria-sort="none"><button type="button" class="cupos-sort" data-sort="fecha_ingreso" data-label="Ingreso">Ingreso</button></th>
+                <th scope="col" data-sort="antiguedad_meses" aria-sort="none"><button type="button" class="cupos-sort" data-sort="antiguedad_meses" data-label="Antigüedad">Antigüedad</button></th>
+                <th scope="col" data-sort="base_entitlement" aria-sort="none"><button type="button" class="cupos-sort" data-sort="base_entitlement" data-label="Cupo">Cupo</button></th>
+                <th scope="col" data-sort="carryover" aria-sort="none"><button type="button" class="cupos-sort" data-sort="carryover" data-label="Arrastre">Arrastre</button></th>
+                <th scope="col" data-sort="available" aria-sort="none"><button type="button" class="cupos-sort" data-sort="available" data-label="Disponibles">Disponibles</button></th>
+                <th scope="col" data-sort="used" aria-sort="none"><button type="button" class="cupos-sort" data-sort="used" data-label="Programados">Programados</button></th>
+                <th scope="col" data-sort="remaining" aria-sort="none"><button type="button" class="cupos-sort" data-sort="remaining" data-label="Restantes">Restantes</button></th>
+                <th scope="col" data-sort="eligible_from" aria-sort="none"><button type="button" class="cupos-sort" data-sort="eligible_from" data-label="Elegible desde">Elegible desde</button></th>
+              </tr>
+            </thead>
+            <tbody id="cupos-rows">
+              <tr><td colspan="13" class="muted">Selecciona un año para consultar los cupos.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -418,6 +474,6 @@
     </div>
   </div>
 
-  <script type="module" src="admin-panel.js?v=2026.09.22.3"></script>
+  <script type="module" src="admin-panel.js?v=2026.12.01.10"></script>
 </body>
 </html>
