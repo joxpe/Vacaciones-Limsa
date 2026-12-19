@@ -581,15 +581,10 @@ async function submitRequest(){
   $submit.disabled = true;
 
   const ins = await supabase.rpc('vacation_requests_create', { emp_id: empId, s, e: t });
-  if(ins.error){
-    const { error } = await supabase
-      .from('vacation_requests')
-      .insert({ employee_id: empId, start_date: s, end_date: t, status: 'Pendiente' });
-    if(error){
-      showMsg('No se pudo registrar: ' + (error.message || JSON.stringify(error)));
-      $submit.disabled = false;
-      return;
-    }
+  if (ins.error) {
+    showMsg(ins.error.message || 'No se pudo registrar la solicitud.', false);
+    $submit.disabled = false;
+    return;
   }
 
   showMsg('Solicitud registrada correctamente.', true);
